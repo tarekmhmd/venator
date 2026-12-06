@@ -1,0 +1,88 @@
+{
+  "$comment": "Project Venator model manifest. SHA256 = Hugging Face LFS oid, fetched via HF API this session. Sizes ESTIMATE where noted.",
+  "generated": "2026-12-07",
+  "models": [
+    {
+      "id": "whisper-large-v3-turbo-q5_0",
+      "name": "Whisper Large v3 Turbo (q5_0)",
+      "task": "automatic-speech-recognition",
+      "repo": "ggerganov/whisper.cpp",
+      "file": "ggml-large-v3-turbo-q5_0.bin",
+      "bytes": 574041195,
+      "sha256": "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2",
+      "license": "mit",
+      "gated": false,
+      "runtime": "whisper-rs (cuda feature; cpu fallback)",
+      "target_vram_mb": 1100,
+      "fallback": "cpu",
+      "cuda_sm75": true,
+      "estimates": {
+        "vram_mb": "900-1200",
+        "ram_mb_fallback": "800-1000",
+        "speed": "GPU 5-9x realtime, CPU 2-4x realtime (ESTIMATE)"
+      },
+      "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin"
+    },
+    {
+      "id": "qwen2.5-1.5b-instruct-q4_0",
+      "name": "Qwen2.5-1.5B-Instruct (Q4_0 GGUF)",
+      "task": "text-generation",
+      "repo": "Qwen/Qwen2.5-1.5B-Instruct-GGUF",
+      "file": "qwen2.5-1.5b-instruct-q4_0.gguf",
+      "bytes": 1066227232,
+      "sha256": "dcd819ff094852c38faba6873d8ff0c9d51eadb2844539e52042ae5d647bbfdb",
+      "license": "apache-2.0",
+      "gated": false,
+      "runtime": "llama-cpp-2 (cuda feature; cpu fallback)",
+      "target_vram_mb": 1600,
+      "fallback": "cpu",
+      "cuda_sm75": true,
+      "estimates": {
+        "vram_mb": "1400-1800",
+        "ram_mb_fallback": "2000-2500",
+        "speed": "GPU 60-110 tok/s, CPU 30-55 tok/s (ESTIMATE)"
+      },
+      "url": "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_0.gguf"
+    },
+    {
+      "id": "qwen2.5-1.5b-instruct-q4_k_m",
+      "name": "Qwen2.5-1.5B-Instruct (Q4_K_M GGUF, recommended alternative)",
+      "task": "text-generation",
+      "repo": "Qwen/Qwen2.5-1.5B-Instruct-GGUF",
+      "file": "qwen2.5-1.5b-instruct-q4_k_m.gguf",
+      "bytes": 1117320736,
+      "sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+      "license": "apache-2.0",
+      "gated": false,
+      "runtime": "llama-cpp-2 (cuda feature; cpu fallback)",
+      "target_vram_mb": 1700,
+      "fallback": "cpu",
+      "cuda_sm75": true,
+      "estimates": {
+        "vram_mb": "1500-1900",
+        "speed": "GPU 55-100 tok/s (ESTIMATE)"
+      },
+      "url": "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf"
+    },
+    {
+      "id": "whisper-large-v3-turbo-q8_0",
+      "name": "Whisper Large v3 Turbo (q8_0, quality alternative)",
+      "task": "automatic-speech-recognition",
+      "repo": "ggerganov/whisper.cpp",
+      "file": "ggml-large-v3-turbo-q8_0.bin",
+      "bytes": 874188075,
+      "sha256": "317eb69c11673c9de1e1f0d459b253999804ec71ac4c23c17ecf5fbe24e259a1",
+      "license": "mit",
+      "gated": false,
+      "runtime": "whisper-rs (cuda feature; cpu fallback)",
+      "target_vram_mb": 1500,
+      "fallback": "cpu",
+      "cuda_sm75": true,
+      "estimates": {
+        "vram_mb": "1300-1600",
+        "speed": "GPU 4-7x realtime (ESTIMATE)"
+      },
+      "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q8_0.bin"
+    }
+  ]
+}

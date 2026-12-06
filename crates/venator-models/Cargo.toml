@@ -1,0 +1,17 @@
+[package]
+name = "venator-models"
+description = "Model manifest, checksum verification and lifecycle for Project Venator"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+venator-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+
+[lints]
+workspace = true

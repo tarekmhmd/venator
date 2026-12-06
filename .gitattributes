@@ -1,0 +1,9 @@
+# Normalise line endings: repository stores LF, Windows checkouts may use CRLF.
+* text=auto eol=lf
+
+# Binary assets must never be converted.
+*.png binary
+*.ico binary
+*.jpg binary
+*.zip binary
+*.exe binary

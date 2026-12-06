@@ -1,0 +1,5 @@
+# Keep lint suggestions compatible with the workspace MSRV.
+msrv = "1.85"
+# Tests use unwrap/expect freely; production code does not.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true

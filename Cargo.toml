@@ -1,0 +1,61 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/venator-core",
+    "crates/venator-media",
+    "crates/venator-asr",
+    "crates/venator-llm",
+    "crates/venator-store",
+    "crates/venator-models",
+    "src-tauri",
+]
+# `cargo test` at the workspace root exercises the portable crates only.
+# Use `cargo test --workspace` to include the Tauri application shell.
+default-members = [
+    "crates/venator-core",
+    "crates/venator-media",
+    "crates/venator-asr",
+    "crates/venator-llm",
+    "crates/venator-store",
+    "crates/venator-models",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+license = "MIT OR Apache-2.0"
+authors = ["Project Venator contributors"]
+
+[workspace.dependencies]
+venator-core = { path = "crates/venator-core" }
+venator-media = { path = "crates/venator-media" }
+venator-asr = { path = "crates/venator-asr" }
+venator-llm = { path = "crates/venator-llm" }
+venator-store = { path = "crates/venator-store" }
+venator-models = { path = "crates/venator-models" }
+
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+rusqlite = { version = "0.43", features = ["bundled"] }
+sha2 = "0.10"
+tauri = { version = "2.13", features = [] }
+tauri-build = { version = "2", features = [] }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+dbg_macro = "deny"
+todo = "warn"
+unwrap_used = "warn"
+
+[profile.release]
+codegen-units = 1
+lto = "thin"
+opt-level = 3
+strip = true

@@ -1,0 +1,14 @@
+[package]
+name = "venator-llm"
+description = "Language-model adapters for Project Venator"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+venator-core.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,31 @@
+[package]
+name = "venator-app"
+description = "Venator desktop shell (Tauri 2)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[lib]
+name = "venator_app"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build.workspace = true
+
+[dependencies]
+tauri.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+venator-core.workspace = true
+venator-media.workspace = true
+venator-asr.workspace = true
+venator-llm.workspace = true
+venator-store.workspace = true
+venator-models.workspace = true
+
+# The Tauri shell intentionally does not inherit the workspace lints:
+# its macros may expand to `unsafe` code, which the library crates forbid.
+[lints]
