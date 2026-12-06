@@ -9,7 +9,6 @@ use venator_core::config::{AsrConfig, LlmConfig, VadConfig};
 use venator_core::domain::{Note, NoteId, NoteSection, NotesDoc, Transcript};
 use venator_core::error::Result;
 use venator_core::progress::{ProgressEvent, Stage};
-use venator_core::traits::{Asr, Llm, Media, Store, Vad};
 use venator_core::{unix_millis, Cancel};
 
 use crate::commands::{JobEvent, StartJobRequest};

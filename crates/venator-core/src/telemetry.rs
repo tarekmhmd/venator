@@ -4,7 +4,6 @@
 //! twice is a no-op rather than a panic, which keeps tests and hot reloads
 //! predictable.
 
-use tracing_subscriber::util::SubscriberInitExt;
 use tracing_subscriber::{fmt, EnvFilter};
 
 /// Install the global subscriber if one is not installed yet.

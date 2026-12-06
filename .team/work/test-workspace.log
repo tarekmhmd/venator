@@ -1,0 +1,193 @@
+﻿cargo :     Finished `test` profile [unoptimized + debuginfo] target(s) in 0.48s
+At line:3 char:1
++ cargo test --workspace --no-fail-fast 2>&1 | Out-File -FilePath "E:\v ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (    Finished `t...get(s) in 0.48s:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+     Running unittests src\lib.rs 
+(target\debug\build\venator-app/f532dc0472843be9\out\venator_app-f532dc0472843be9.exe)
+
+running 8 tests
+test commands::tests::progress_events_map_to_job_events ... ok
+test commands::tests::job_events_serialise_with_a_type_tag ... ok
+test jobs::tests::ids_are_unique_and_cancellable ... ok
+test jobs::tests::cancelling_unknown_or_finished_job_returns_false ... ok
+test pipeline::tests::prompt_includes_transcript_text ... ok
+test pipeline::tests::cancellation_stops_before_media ... ok
+test pipeline::tests::derives_a_title_from_the_file_name ... ok
+test pipeline::tests::runs_all_stages_with_mock_engines ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src\main.rs 
+(target\debug\build\venator-app/b2bb9c4adcd1d83b\out\venator_app-b2bb9c4adcd1d83b.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\lib.rs 
+(target\debug\build\venator-asr/ca4ce7eaa52bdaae\out\venator_asr-ca4ce7eaa52bdaae.exe)
+
+running 8 tests
+test mock::tests::passes_language_hint_through ... ok
+test mock::tests::honours_cancellation ... ok
+test whisper::tests::metadata_is_exposed ... ok
+test whisper::tests::honours_cancellation ... ok
+test mock::tests::returns_one_segment_with_expected_duration ... ok
+test mock::tests::reports_progress ... ok
+test whisper::tests::stub_reports_missing_backend ... ok
+test whisper::tests::rejects_empty_audio ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\lib.rs 
+(target\debug\build\venator-core/4157c74539666eb6\out\venator_core-4157c74539666eb6.exe)
+
+running 15 tests
+test cancel::tests::clones_share_the_flag ... ok
+test cancel::tests::starts_uncancelled ... ok
+test domain::tests::model_id_conversions ... ok
+test config::tests::configs_round_trip_through_json ... ok
+test cancel::tests::cancellation_crosses_threads ... ok
+test domain::tests::transcript_text_skips_blank_segments ... ok
+test domain::tests::note_constructor_stamps_time_and_tags ... ok
+test domain::tests::speech_segment_duration_saturates ... ok
+test config::tests::defaults_are_stable ... ok
+test error::tests::cancellation_is_recognised ... ok
+test error::tests::domain_errors_keep_their_message ... ok
+test domain::tests::export_format_metadata ... ok
+test error::tests::io_errors_convert ... ok
+test progress::tests::fraction_is_clamped ... ok
+test progress::tests::stage_labels ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\lib.rs 
+(target\debug\build\venator-llm/5108ccedad3f41e1\out\venator_llm-5108ccedad3f41e1.exe)
+
+running 7 tests
+test llama::tests::metadata_is_exposed ... ok
+test llama::tests::honours_cancellation ... ok
+test llama::tests::rejects_empty_prompt ... ok
+test llama::tests::stub_reports_missing_backend ... ok
+test mock::tests::honours_cancellation ... ok
+test mock::tests::reports_progress ... ok
+test mock::tests::streams_the_same_text_it_returns ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\lib.rs 
+(target\debug\build\venator-media/9ccf2131c02842c9\out\venator_media-9ccf2131c02842c9.exe)
+
+running 17 tests
+test export::tests::mock_records_calls ... ok
+test ffmpeg::tests::probe_reports_missing_source ... ok
+test export::tests::markdown_contains_all_sections ... ok
+test export::tests::unsupported_format_is_an_error ... ok
+test ffmpeg::tests::decode_honours_cancellation_before_touching_disk ... ok
+test ffmpeg::tests::executable_is_exposed ... ok
+test export::tests::writes_markdown_to_disk ... ok
+test export::tests::text_export_has_no_markdown_headers ... ok
+test mock::tests::cancellation_stops_decoding ... ok
+test mock::tests::progress_events_are_emitted ... ok
+test mock::tests::audio_length_follows_duration ... ok
+test mock::tests::probe_returns_configured_metadata ... ok
+test vad::tests::honours_cancellation ... ok
+test vad::tests::merges_runs_separated_by_short_silence ... ok
+test vad::tests::mock_returns_configured_segments ... ok
+test vad::tests::finds_a_single_speech_run ... ok
+test vad::tests::rejects_zero_sample_rate ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\lib.rs 
+(target\debug\build\venator-models/ed48b0a8e37a79f9\out\venator_models-ed48b0a8e37a79f9.exe)
+
+running 18 tests
+test checksum::tests::hashes_known_bytes ... ok
+test manifest::tests::rejects_wrong_schema_version ... ok
+test manifest::tests::rejects_bad_checksum ... ok
+test checksum::tests::missing_file_is_an_io_error ... ok
+test manifest::tests::round_trips_through_json ... ok
+test manifest::tests::rejects_duplicate_ids ... ok
+test registry::tests::invalid_manifest_is_rejected_at_construction ... ok
+test manifest::tests::rejects_absolute_paths ... ok
+test registry::tests::loader_failure_marks_slot_failed ... ok
+test registry::tests::tracks_lifecycle_and_is_idempotent_when_loaded ... ok
+test registry::tests::unknown_model_is_an_error ... ok
+test checksum::tests::mismatch_is_a_model_error ... ok
+test manifest::tests::verify_checks_checksum_on_disk ... ok
+test slot::tests::failure_is_recorded_and_recoverable ... ok
+test checksum::tests::hashes_files_and_verifies ... ok
+test slot::tests::full_lifecycle ... ok
+test slot::tests::id_is_exposed ... ok
+test slot::tests::invalid_transitions_are_rejected ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\lib.rs 
+(target\debug\build\venator-store/6c189779f75a5a81\out\venator_store-6c189779f75a5a81.exe)
+
+running 15 tests
+test mock::tests::rejects_updates_to_missing_notes ... ok
+test mock::tests::saves_and_reads_notes ... ok
+test mock::tests::deletes_notes ... ok
+test mock::tests::searches_title_body_and_tags ... ok
+test sqlite::tests::migrates_to_latest_schema ... ok
+test sqlite::tests::get_unknown_note_is_none ... ok
+test sqlite::tests::update_missing_note_is_an_error ... ok
+test sqlite::tests::save_then_get_round_trips ... ok
+test sqlite::tests::fts_syntax_in_user_input_is_harmless ... ok
+test sqlite::tests::bundled_sqlite_has_fts5 ... ok
+test sqlite::tests::update_existing_note ... ok
+test sqlite::tests::empty_search_returns_recent_notes ... ok
+test sqlite::tests::search_finds_body_and_tags ... ok
+test sqlite::tests::search_reflects_updates_and_deletes ... ok
+test sqlite::tests::persists_across_reopen ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+   Doc-tests venator_app
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests venator_asr
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests venator_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests venator_llm
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests venator_media
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests venator_models
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests venator_store
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

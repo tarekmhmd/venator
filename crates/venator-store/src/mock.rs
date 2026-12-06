@@ -92,7 +92,7 @@ impl Store for MockStore {
             })
             .collect();
 
-        hits.sort_by(|left, right| right.0.cmp(&left.0));
+        hits.sort_by_key(|left| std::cmp::Reverse(left.0));
         Ok(hits
             .into_iter()
             .take(limit as usize)
