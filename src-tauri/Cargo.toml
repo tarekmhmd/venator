@@ -11,6 +11,11 @@ authors.workspace = true
 name = "venator_app"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
+# Explicit bin name: the inferred name collided with the lib's PDB on Windows.
+[[bin]]
+name = "venator"
+path = "src/main.rs"
+
 [build-dependencies]
 tauri-build.workspace = true
 

@@ -118,6 +118,7 @@ Recorded only from commands that actually ran.
 | Unit tests | `cargo test --no-fail-fast` | ✅ **80 passed, 0 failed** in 29.75 s |
 | Workspace tests | `cargo test --workspace --no-fail-fast` | ✅ **88 passed, 0 failed** (adds 8 `venator-app` tests) |
 | Lints | `cargo clippy --workspace --all-targets -- -D warnings` | ✅ **exit 0**, no warnings |
+| App build | `cargo build -p venator-app` | ✅ `target\debug\venator.exe` (16.8 MB) |
 
 **Test breakdown (all executed):**
 
@@ -138,6 +139,8 @@ One compiler warning (`unused import: SubscriberInitExt` in `telemetry.rs`) was 
 Clippy surfaced two genuine issues, both fixed in code (not `allow`-ed):
 1. `venator-store/src/mock.rs` — `unnecessary_sort_by` → `sort_by_key(Reverse(..))`.
 2. `src-tauri/src/pipeline.rs` — five unused trait imports (trait-object methods need no import).
+
+A third issue surfaced only on the app build: Cargo emitted an output-filename collision for the PDB because the inferred bin name (`venator-app`) and lib name (`venator_app`) mapped to the same file on Windows. Fixed with an explicit `[[bin]] name = "venator"`, verified by rebuilding without the warning.
 
 > `cargo test --workspace` (which additionally builds `src-tauri`) and `clippy` results are appended once those runs finish. Anything not run is left unmarked.
 
