@@ -56,6 +56,11 @@
 | `VENATOR_DEPENDENCY_COMPATIBILITY_MATRIX.md` | complete |
 | `VENATOR_MODEL_ACQUISITION_PLAN.md` | complete — checksums verified against HF |
 | `VENATOR_ARCHITECTURE_IMPLEMENTATION_PLAN.md` | complete |
+| `VENATOR_EXTENSION_AI_REQUIREMENTS.md` | complete — evidence-derived, independently audited |
+| `VENATOR_LIGHTWEIGHT_MODEL_COMPARISON.md` | complete — independently audited |
+| `VENATOR_EXTENSION_MODEL_DECISION.md` | complete — **awaiting owner approval** |
+| `VENATOR_EXTENSION_AI_ROADMAP.md` | complete — proposal, not started |
+| `manifests/models-candidates.json` | complete — 2 candidates, 4 rejected, SHA256 verified |
 | `VENATOR_ENGINEERING_PROGRESS.md` | this file |
 | `manifests/models.json` | complete, 4 entries |
 | `manifests/dependency-matrix.md` | complete (superseded by root doc) |
@@ -150,9 +155,46 @@ A third issue surfaced only on the app build: Cargo emitted an output-filename c
 
 ## 6. Next actions (ordered)
 
-1. Wait for VS Build Tools to finish (SDK + CMake), re-run the link smoke test.
-2. Promote the scaffold into `E:\venator`; run `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test --workspace`.
-3. Install LLVM/libclang only if `llama-cpp-2` is actually built.
-4. Present the 9 fork commands for a single owner decision.
-5. Ask for the model-weight go-ahead with the exact 1.64 GB manifest.
-6. Make the first commit **only with owner approval**, and add a remote only if asked.
+Done since this list was first written: Windows SDK landed, the scaffold was promoted,
+`cargo fmt` / `cargo test --workspace` (92/92) / `cargo clippy -D warnings` / the app
+build all pass, the repo exists and is pushed, 9 forks exist, FFmpeg is verified LGPLv3,
+and both model files are downloaded and SHA256-verified.
+
+Open, in order:
+
+1. **Owner decision on the note engine** — deterministic-first vs Qwen3.5-2B
+   (`VENATOR_EXTENSION_MODEL_DECISION.md` §10, approval items A1–A4).
+2. LLVM/libclang install, only when `llama-cpp-2` is actually built (hard bindgen
+   dependency).
+3. CUDA toolkit, only for the GPU path.
+4. `venator-notes` crate + `LlmConfig::enabled` (Phase 0 of the AI roadmap).
+
+Everything else in this file is evidence, not a plan.
+
+---
+
+## 7. AI-engine audit (2026-12-07)
+
+Four documents added and cross-checked; nothing was implemented, downloaded, or replaced
+for this audit.
+
+| Item | Result |
+|---|---|
+| Premise check | **no extension/plugin exists** in the repo; the AI surface is `notes_prompt()` at `src-tauri/src/pipeline.rs:114-122` |
+| Agents | A (requirements), C (runtime/VRAM), D (reuse), E (independent audit) — all free models; B's catalogue task cancelled once direct HF-API verification covered it |
+| Independent audit verdict | **no blocker or major findings; safe to approve** (`.team/work/audit/E-audit.md`) |
+| Corrections applied | LongBench v2 is a *thinking-mode* row; `qwen35` support lives in the pinned llama.cpp commit `cd959bae` (fetched at build time, not in-crate); free-VRAM figures standardised to 3,637 MiB |
+| KV arithmetic verified | hybrid Qwen3.5 (6 of 24 layers full attention) = **12 KiB/token**; 4B = 32 KiB/token → 3.5–3.6 GB, does not fit |
+| Runtime feasibility | `llama-cpp-2` 0.1.161 pins a llama.cpp that ships `models/qwen35.cpp`; build needs **libclang**, which is missing |
+
+Verified artifacts, exact bytes (HF tree API), hashes matched locally:
+
+| Candidate | Bytes | SHA256 | Licence |
+|---|---|---|---|
+| `Qwen3.5-2B-Q4_K_M.gguf` (unsloth) | 1,280,835,840 | `aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223` | Apache-2.0 |
+| `Qwen3.5-0.8B-Q4_K_M.gguf` (unsloth) | 532,517,120 | `bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517` | Apache-2.0 |
+| `qwen2.5-1.5b-instruct-q4_0.gguf` (on disk) | 1,066,227,232 | `dcd819ff094852c38faba6873d8ff0c9d51eadb2844539e52042ae5d647bbfdb` | Apache-2.0 |
+| `ggml-large-v3-turbo-q5_0.bin` (on disk) | 574,041,195 | `394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2` | MIT |
+
+Neither candidate has been downloaded. Both hashes above are the ones a download would
+have to match.

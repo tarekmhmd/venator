@@ -1,0 +1,129 @@
+{
+  "schema_version": 1,
+  "purpose": "Candidate LLM artifacts for the Venator note-stage bake-off. NOT approved for download. Nothing here is referenced by the app yet; manifests/models.json remains authoritative for shipped assets.",
+  "recorded_at": "2026-12-07",
+  "hardware": {
+    "gpu": "NVIDIA GeForce GTX 1650",
+    "vram_total_mib": 4096,
+    "vram_free_mib": 3637,
+    "cpu": "Intel Core i7-9750H (6C/12T)",
+    "ram_gib": 15.8
+  },
+  "runtime": {
+    "crate": "llama-cpp-2",
+    "version": "0.1.161",
+    "released": "2026-11-03",
+    "license": "MIT OR Apache-2.0",
+    "qwen35_support": "llama-cpp-2 0.1.161 pins llama.cpp commit cd959bae, whose src/models/qwen35.cpp is present and whose llama-model.cpp contains LLM_ARCH_QWEN35 / QWEN35MOE. Fetched at build time, not stored in-crate. Verified 2026-12-07 through the docs.rs source browser of the published crate.",
+    "build_prerequisite_missing": "libclang (bindgen 0.72 is a non-optional build dependency of llama-cpp-sys-2)"
+  },
+  "candidates": [
+    {
+      "id": "qwen3.5-2b-instruct-q4_k_m",
+      "role": "preferred default candidate",
+      "repo": "unsloth/Qwen3.5-2B-GGUF",
+      "file": "Qwen3.5-2B-Q4_K_M.gguf",
+      "bytes": 1280835840,
+      "sha256": "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223",
+      "license": "Apache-2.0",
+      "context_tokens": 262144,
+      "architecture": "qwen35 (hybrid linear attention + vision tower; text-only use requires no mmproj)",
+      "layers": 24,
+      "full_attention_layers": 6,
+      "kv_heads": 2,
+      "head_dim": 256,
+      "kv_bytes_per_token": 12288,
+      "est_total_vram_mib_at_8k": 1630,
+      "published_benchmarks_non_thinking": {
+        "MMLU-Pro": 55.3,
+        "IFEval": 61.2
+      },
+      "published_benchmarks_thinking": {
+        "LongBench-v2": 38.7
+      }
+    },
+    {
+      "id": "qwen3.5-0.8b-instruct-q4_k_m",
+      "role": "minimum tier candidate",
+      "repo": "unsloth/Qwen3.5-0.8B-GGUF",
+      "file": "Qwen3.5-0.8B-Q4_K_M.gguf",
+      "bytes": 532517120,
+      "sha256": "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517",
+      "license": "Apache-2.0",
+      "context_tokens": 262144,
+      "architecture": "qwen35 (hybrid linear attention + vision tower; text-only use requires no mmproj)",
+      "layers": 24,
+      "full_attention_layers": 6,
+      "kv_heads": 2,
+      "head_dim": 256,
+      "kv_bytes_per_token": 12288,
+      "est_total_vram_mib_at_8k": 900,
+      "published_benchmarks_non_thinking": {
+        "MMLU-Pro": 29.7,
+        "IFEval": 52.1
+      },
+      "published_benchmarks_thinking": {
+        "LongBench-v2": 26.1
+      }
+    }
+  ],
+  "rejected": [
+    {
+      "id": "qwen3.5-4b-instruct-q4_k_m",
+      "reason": "3,013,027,808 B of weights + ~256 MiB KV + ~400 MiB graph = ~3.5-3.6 GB against 3,637 MiB free; WDDM would spill to system RAM. Already on the owner's Drive; not adopted.",
+      "license": "Apache-2.0"
+    },
+    {
+      "id": "gemma-3-270m-it",
+      "reason": "licence is Google Gemma Terms, not an OSI licence; unsuitable as a shipped default",
+      "license": "Gemma Terms"
+    },
+    {
+      "id": "smollm3-3b-q4_k_m",
+      "repo": "ggml-org/SmolLM3-3B-GGUF",
+      "file": "SmolLM3-Q4_K_M.gguf",
+      "bytes": 1915305312,
+      "sha256": "8334b850b7bd46238c16b0c550df2138f0889bf433809008cc17a8b05761863e",
+      "license": "Apache-2.0",
+      "reason": "1,915,305,312 B for a 3B dense model; no advantage over qwen3.5-2b on this hardware"
+    },
+    {
+      "id": "smollm2-360m-instruct-q4_k_m",
+      "repo": "bartowski/SmolLM2-360M-Instruct-GGUF",
+      "file": "SmolLM2-360M-Instruct-Q4_K_M.gguf",
+      "bytes": 270590880,
+      "sha256": "2fa3f013dcdd7b99f9b237717fa0b12d75bbb89984cc1274be1471a465bac9c2",
+      "license": "Apache-2.0",
+      "reason": "too small to hold a structured Summary/Action-items format reliably"
+    },
+    {
+      "id": "gemma-3-270m-it-q8_0",
+      "repo": "ggml-org/gemma-3-270m-it-GGUF",
+      "file": "gemma-3-270m-it-Q8_0.gguf",
+      "bytes": 291545600,
+      "sha256": "0ef57d2c838458a1952664260dcba38e5bdda37494f3af732f06e4add24068e3",
+      "license": "gemma",
+      "reason": "google/gemma-3-270m is tagged license:gemma on the HF API (not an OSI licence); unsuitable as a shipped default"
+    },
+    {
+      "id": "qwen3-embedding-0.6b",
+      "reason": "embedding-only model; cannot generate notes. Possible later use for semantic search, but FTS5 covers v1."
+    }
+  ],
+  "existing_on_disk": [
+    {
+      "file": "ggml-large-v3-turbo-q5_0.bin",
+      "bytes": 574041195,
+      "role": "ASR (whisper.cpp), unrelated to this decision",
+      "sha256": "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2",
+      "verified": "2026-12-07, Get-FileHash match"
+    },
+    {
+      "file": "qwen2.5-1.5b-instruct-q4_0.gguf",
+      "bytes": 1066227232,
+      "sha256": "dcd819ff094852c38faba6873d8ff0c9d51eadb2844539e52042ae5d647bbfdb",
+      "verified": "2026-12-07, Get-FileHash match against the Hugging Face LFS sha256",
+      "role": "bake-off baseline; superseded but not deleted"
+    }
+  ]
+}
