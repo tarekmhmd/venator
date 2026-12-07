@@ -9,7 +9,7 @@ use venator_asr::MockAsr;
 use venator_core::traits::{Asr, Llm, Media, ModelManager, Store, Vad};
 use venator_core::Result;
 use venator_llm::MockLlm;
-use venator_media::{MockMedia, MockVad};
+use venator_media::{EarshotVad, MockMedia};
 use venator_models::{Manifest, ModelRegistry};
 use venator_store::SqliteStore;
 
@@ -36,7 +36,7 @@ impl AppState {
         let models = ModelRegistry::with_noop_loader(Manifest::default())?;
         Ok(Self {
             media: Arc::new(MockMedia::default()),
-            vad: Arc::new(MockVad::default()),
+            vad: Arc::new(EarshotVad),
             asr: Arc::new(MockAsr::default()),
             llm: Arc::new(MockLlm::default()),
             store: Arc::new(SqliteStore::open_in_memory()?),

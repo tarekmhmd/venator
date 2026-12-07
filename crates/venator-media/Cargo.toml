@@ -9,6 +9,7 @@ authors.workspace = true
 
 [dependencies]
 venator-core.workspace = true
+earshot.workspace = true
 
 [lints]
 workspace = true

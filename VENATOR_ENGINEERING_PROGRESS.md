@@ -116,7 +116,7 @@ Recorded only from commands that actually ran.
 | Link smoke test | `rustc hello.rs` | ✅ `venator-link-ok` (after Windows SDK 10.0.26100 landed) |
 | Formatting | `cargo fmt --all --check` | ✅ exit 0 |
 | Unit tests | `cargo test --no-fail-fast` | ✅ **80 passed, 0 failed** in 29.75 s |
-| Workspace tests | `cargo test --workspace --no-fail-fast` | ✅ **88 passed, 0 failed** (adds 8 `venator-app` tests) |
+| Workspace tests | `cargo test --workspace --no-fail-fast` | ✅ **92 passed, 0 failed** |
 | Lints | `cargo clippy --workspace --all-targets -- -D warnings` | ✅ **exit 0**, no warnings |
 | App build | `cargo build -p venator-app` | ✅ `target\debug\venator.exe` (16.8 MB) |
 
@@ -127,12 +127,14 @@ Recorded only from commands that actually ran.
 | `venator-asr` | 8 | ✅ |
 | `venator-core` | 15 | ✅ |
 | `venator-llm` | 7 | ✅ |
-| `venator-media` | 17 | ✅ |
+| `venator-media` | 21 (4 cover the real `earshot` adapter) | ✅ |
 | `venator-models` | 18 | ✅ |
 | `venator-store` | 15 (incl. real SQLite file + FTS5 triggers) | ✅ |
 | `venator-app` (Tauri) | 8 (commands, job registry, pipeline) | ✅ |
 
-**Phase 1 acceptance is met:** `cargo test --workspace` passes (88/88) and `cargo clippy --workspace --all-targets -- -D warnings` is clean.
+**Phase 1 acceptance is met:** `cargo test --workspace` passes (92/92) and `cargo clippy --workspace --all-targets -- -D warnings` is clean.
+
+**First real engine is now wired:** `EarshotVad` (`earshot = "=2.0.0"`, pinned) replaces the mock in `AppState`. It is pure Rust with weights compiled into the crate — no ONNX runtime, no runtime download. It enforces 16 kHz mono input and merges segments using the existing `VadConfig`. Still mock-backed: media decode, ASR, LLM.
 
 One compiler warning (`unused import: SubscriberInitExt` in `telemetry.rs`) was fixed rather than silenced.
 

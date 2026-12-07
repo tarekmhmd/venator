@@ -1,14 +1,62 @@
 //! Voice-activity detection.
 //!
-//! [`EnergyVad`] is a dependency-free RMS gate good enough to exercise the
-//! pipeline; a WebRTC or Silero implementation can replace it later behind the
-//! same [`Vad`] trait.
+//! [`EarshotVad`] is the production detector: a small embedded neural model in
+//! pure Rust, no ONNX runtime and no downloaded weights. [`EnergyVad`] is a
+//! dependency-free RMS gate kept as a fallback and for tests.
 
+use earshot::SegmenterOptions;
 use venator_core::config::VadConfig;
 use venator_core::domain::SpeechSegment;
 use venator_core::error::{Error, Result};
 use venator_core::traits::Vad;
 use venator_core::Cancel;
+
+/// Neural voice-activity detector backed by `earshot`.
+///
+/// Earshot is fixed to 16 kHz mono audio; callers must resample first, which
+/// the media adapter already does. Its weights are compiled into the crate, so
+/// there is nothing to download at runtime.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct EarshotVad;
+
+impl Vad for EarshotVad {
+    fn speech_segments(
+        &self,
+        audio: &[f32],
+        sample_rate: u32,
+        config: &VadConfig,
+        cancel: &Cancel,
+    ) -> Result<Vec<SpeechSegment>> {
+        let expected_rate = u32::try_from(earshot::SAMPLE_RATE).unwrap_or(16_000);
+        if sample_rate != expected_rate {
+            return Err(Error::media(format!(
+                "earshot requires {expected_rate} Hz mono audio, got {sample_rate} Hz"
+            )));
+        }
+        cancel.check()?;
+
+        let options = SegmenterOptions::default();
+        let mut segments = Vec::new();
+        for segment in earshot::segments(audio, &options) {
+            cancel.check()?;
+            segments.push(SpeechSegment {
+                start_ms: secs_to_ms(segment.start_secs()),
+                end_ms: secs_to_ms(segment.end_secs()),
+            });
+        }
+
+        Ok(merge_close_segments(segments, config.min_silence_ms))
+    }
+}
+
+/// Convert seconds to whole milliseconds, treating non-finite input as zero.
+fn secs_to_ms(seconds: f32) -> u64 {
+    if seconds.is_finite() && seconds > 0.0 {
+        (seconds * 1_000.0).round() as u64
+    } else {
+        0
+    }
+}
 
 /// Frame-energy voice activity detector.
 #[derive(Debug, Clone)]
@@ -197,5 +245,40 @@ mod tests {
             .speech_segments(&[], RATE, &VadConfig::default(), &Cancel::new())
             .expect("vad");
         assert_eq!(actual, expected);
+    }
+
+    #[test]
+    fn earshot_rejects_non_16khz_audio() {
+        let err = EarshotVad
+            .speech_segments(&tone(1_600), 48_000, &VadConfig::default(), &Cancel::new())
+            .expect_err("must fail");
+        assert!(matches!(err, Error::Media(_)));
+    }
+
+    #[test]
+    fn earshot_finds_nothing_in_silence() {
+        let segments = EarshotVad
+            .speech_segments(&vec![0.0; 16_000], RATE, &VadConfig::default(), &Cancel::new())
+            .expect("vad");
+        assert!(segments.is_empty(), "silence must not be voiced: {segments:?}");
+    }
+
+    #[test]
+    fn earshot_honours_cancellation() {
+        let cancel = Cancel::new();
+        cancel.cancel();
+        let err = EarshotVad
+            .speech_segments(&tone(16_000), RATE, &VadConfig::default(), &cancel)
+            .expect_err("must fail");
+        assert!(err.is_cancelled());
+    }
+
+    #[test]
+    fn seconds_convert_to_milliseconds_safely() {
+        assert_eq!(secs_to_ms(0.0), 0);
+        assert_eq!(secs_to_ms(-1.0), 0);
+        assert_eq!(secs_to_ms(f32::NAN), 0);
+        assert_eq!(secs_to_ms(f32::INFINITY), 0);
+        assert_eq!(secs_to_ms(1.234), 1_234);
     }
 }

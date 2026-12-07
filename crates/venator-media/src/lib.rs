@@ -14,4 +14,4 @@ pub mod vad;
 pub use export::{render_markdown, render_text, MarkdownExport, MockExport};
 pub use ffmpeg::FfmpegMedia;
 pub use mock::MockMedia;
-pub use vad::{EnergyVad, MockVad};
+pub use vad::{EarshotVad, EnergyVad, MockVad};
