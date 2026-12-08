@@ -111,6 +111,41 @@ impl Transcript {
     pub fn is_empty(&self) -> bool {
         self.segments.is_empty()
     }
+
+    /// Prompt-safe view that keeps timestamps and speaker labels.
+    ///
+    /// [`Transcript::text`] deliberately drops both; an LLM prompt must not,
+    /// or the model cannot attribute decisions or order events.
+    #[must_use]
+    pub fn prompt_view(&self) -> String {
+        self.segments
+            .iter()
+            .filter(|segment| !segment.text.trim().is_empty())
+            .map(|segment| {
+                let stamp = format_timestamp(segment.start_ms);
+                match segment.speaker.as_deref() {
+                    Some(speaker) if !speaker.is_empty() => {
+                        format!("[{stamp}] {speaker}: {}", segment.text.trim())
+                    }
+                    _ => format!("[{stamp}] {}", segment.text.trim()),
+                }
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+}
+
+/// `mm:ss`, or `hh:mm:ss` past the first hour.
+fn format_timestamp(ms: u64) -> String {
+    let total_seconds = ms / 1_000;
+    let seconds = total_seconds % 60;
+    let minutes = (total_seconds / 60) % 60;
+    let hours = total_seconds / 3_600;
+    if hours > 0 {
+        format!("{hours:02}:{minutes:02}:{seconds:02}")
+    } else {
+        format!("{minutes:02}:{seconds:02}")
+    }
 }
 
 /// Descriptor for a decoded media file.
@@ -273,6 +308,24 @@ mod tests {
     }
 
     #[test]
+    fn prompt_view_keeps_timestamps_and_speakers() {
+        let mut first = segment("hello");
+        first.start_ms = 65_000;
+        first.speaker = Some("Alice".to_owned());
+        let mut second = segment("world");
+        second.start_ms = 3_723_000;
+        let transcript = Transcript {
+            segments: vec![first, second, segment("   ")],
+            language: None,
+            duration_ms: 3_723_000,
+        };
+        assert_eq!(
+            transcript.prompt_view(),
+            "[01:05] Alice: hello\n[01:02:03] world"
+        );
+    }
+
+    #[test]
     fn speech_segment_duration_saturates() {
         let segment = SpeechSegment {
             start_ms: 500,
@@ -309,4 +362,246 @@ mod tests {
         );
         assert_eq!(ModelId::new("x").as_str(), "x");
     }
+}
+
+/// Where a lesson/note came from.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SourceKind {
+    LocalFile,
+    Url,
+    Playlist,
+    PastedText,
+    Document,
+    Subtitle,
+}
+
+/// Reference to an input source with provenance.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SourceRef {
+    pub kind: SourceKind,
+    /// Local path or original URL/text identifier.
+    pub uri: String,
+    /// Human label (filename, video title, etc.).
+    #[serde(default)]
+    pub title: Option<String>,
+    /// Whether the source was actually fetched/accessible.
+    #[serde(default)]
+    pub accessible: bool,
+}
+
+/// Distinguishes source-derived content from AI-generated content.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ContentOrigin {
+    SourceDerived,
+    AiGenerated,
+    UserProvided,
+}
+
+/// Provenance attached to a piece of content.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Provenance {
+    pub origin: ContentOrigin,
+    pub source: Option<SourceRef>,
+    #[serde(default)]
+    pub timestamp_ms: Option<u64>,
+    #[serde(default)]
+    pub note: Option<String>,
+}
+
+impl Provenance {
+    #[must_use]
+    pub fn source_derived(source: SourceRef, timestamp_ms: Option<u64>) -> Self {
+        Self {
+            origin: ContentOrigin::SourceDerived,
+            source: Some(source),
+            timestamp_ms,
+            note: None,
+        }
+    }
+    #[must_use]
+    pub fn ai_generated(note: impl Into<String>) -> Self {
+        Self {
+            origin: ContentOrigin::AiGenerated,
+            source: None,
+            timestamp_ms: None,
+            note: Some(note.into()),
+        }
+    }
+}
+
+/// Primary key for a course.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct CourseId(pub i64);
+
+/// Primary key for a lesson.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct LessonId(pub i64);
+
+/// A course grouping lessons.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Course {
+    #[serde(default)]
+    pub id: Option<CourseId>,
+    pub title: String,
+    #[serde(default)]
+    pub description: String,
+    #[serde(default)]
+    pub tags: Vec<String>,
+    pub created_at_ms: i64,
+    pub updated_at_ms: i64,
+}
+
+/// Import/processing status for a lesson.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum LessonStatus {
+    #[default]
+    Pending,
+    Downloading,
+    Processing,
+    Ready,
+    Failed,
+}
+
+/// A lesson inside a course (or standalone).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Lesson {
+    #[serde(default)]
+    pub id: Option<LessonId>,
+    #[serde(default)]
+    pub course_id: Option<CourseId>,
+    pub title: String,
+    pub source: SourceRef,
+    #[serde(default)]
+    pub status: LessonStatus,
+    /// Linked note produced by the pipeline, if ready.
+    #[serde(default)]
+    pub note_id: Option<NoteId>,
+    #[serde(default)]
+    pub error: Option<String>,
+    #[serde(default)]
+    pub progress_pct: u8,
+    #[serde(default)]
+    pub section_id: Option<i64>,
+    #[serde(default)]
+    pub position: i64,
+    pub created_at_ms: i64,
+    pub updated_at_ms: i64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct ConversationId(pub i64);
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ConversationKind {
+    General,
+    Course,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Conversation {
+    #[serde(default)]
+    pub id: Option<ConversationId>,
+    pub title: String,
+    pub kind: ConversationKind,
+    #[serde(default)]
+    pub course_id: Option<CourseId>,
+    #[serde(default)]
+    pub pinned: bool,
+    #[serde(default)]
+    pub archived: bool,
+    pub created_at_ms: i64,
+    pub updated_at_ms: i64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct MessageId(pub i64);
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MessageRole {
+    User,
+    Assistant,
+    System,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Message {
+    #[serde(default)]
+    pub id: Option<MessageId>,
+    pub conversation_id: ConversationId,
+    pub role: MessageRole,
+    pub content: String,
+    #[serde(default = "default_provenance_user")]
+    pub provenance: ContentOrigin,
+    pub created_at_ms: i64,
+}
+fn default_provenance_user() -> ContentOrigin {
+    ContentOrigin::UserProvided
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Section {
+    pub id: Option<i64>,
+    pub course_id: CourseId,
+    pub title: String,
+    pub position: i64,
+    pub created_at_ms: i64,
+    pub updated_at_ms: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Topic {
+    pub id: Option<i64>,
+    pub lesson_id: LessonId,
+    pub title: String,
+    pub position: i64,
+    pub created_at_ms: i64,
+    pub updated_at_ms: i64,
+}
+
+/// Generated/preserved lesson artifact (versioned).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LessonArtifact {
+    pub id: Option<i64>,
+    pub lesson_id: LessonId,
+    pub kind: String, // lesson_markdown | ai_enrichment
+    pub provenance: ContentOrigin,
+    pub version: i64,
+    pub content: String,
+    pub model_name: Option<String>,
+    pub created_at_ms: i64,
+    pub updated_at_ms: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StudyItem {
+    pub id: Option<i64>,
+    pub lesson_id: Option<LessonId>,
+    pub course_id: Option<CourseId>,
+    pub kind: String, // flashcard|quiz|bookmark|note
+    pub front: String,
+    pub back: String,
+    pub options: Vec<String>,
+    pub answer: String,
+    pub provenance: ContentOrigin,
+    pub status: String,
+    pub created_at_ms: i64,
+    pub updated_at_ms: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LessonProgress {
+    pub lesson_id: LessonId,
+    pub completed: bool,
+    pub last_score: Option<i64>,
+    pub notes: String,
+    pub updated_at_ms: i64,
 }
