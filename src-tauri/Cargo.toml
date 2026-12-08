@@ -1,4 +1,4 @@
-[package]
+﻿[package]
 name = "venator-app"
 description = "Venator desktop shell (Tauri 2)"
 version.workspace = true
@@ -30,6 +30,11 @@ venator-asr.workspace = true
 venator-llm.workspace = true
 venator-store.workspace = true
 venator-models.workspace = true
+venator-notes.workspace = true
+fasrt = "0.5"
+anydoc = "0.2"
+pdfrs = "0.2.2"
+zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
 
 # The Tauri shell intentionally does not inherit the workspace lints:
 # its macros may expand to `unsafe` code, which the library crates forbid.
