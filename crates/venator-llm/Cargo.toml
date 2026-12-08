@@ -9,6 +9,7 @@ authors.workspace = true
 
 [dependencies]
 venator-core.workspace = true
+llama-cpp-2 = { version = "=0.1.161", default-features = true }
 
 [lints]
 workspace = true
