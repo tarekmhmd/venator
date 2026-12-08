@@ -1,0 +1,22 @@
+﻿All four checks completed read-only; no files were created, modified, or deleted.
+
+1. **Checkpoint branch / HEAD** (`handoff\bb\VENATOR_T3_CHECKPOINT.md`): branch `master`, HEAD `68bbdcb4ca6aae94b45246013cd1ec1c1fbeef83` (short `68bbdcb`, "Audit whether the note stage needs an LLM, and which small model fits 4 GB").
+
+2. **Identity map models** (`handoff\bb\VENATOR_FIVE_AGENT_IDENTITY_MAP.md`): Agent C ΓÇö Runtime, VRAM & architecture ΓåÆ `opencode/flint-40b-free`; Agent D ΓÇö Reuse, dependencies & QA ΓåÆ `opencode/iceman-free`. (Both served through provider `opencode` ΓåÆ `acp-opencode`.)
+
+3. **`handoff\bb\checkpoint` contents** (6 files):
+
+| File | Bytes |
+|---|---|
+| git-branch.txt | 11 |
+| git-head.txt | 45 |
+| git-log.txt | 372 |
+| git-status.txt | 75 |
+| git-worktrees.txt | 32 |
+| untracked-work-2026-12-07.zip | 15,983 |
+
+4. **Actual working directory / branch**: `E:\venator`, branch `master` (read via `git rev-parse --abbrev-ref HEAD`, no writes).
+
+Note on 3: the checkpoint doc lists only five raw snapshots plus the zip ΓÇö no separate `git-remotes.txt`, and the zip size matches the documented 15,983 bytes.
+
+VALIDATION: PASS
