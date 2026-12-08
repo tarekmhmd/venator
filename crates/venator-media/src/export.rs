@@ -48,6 +48,7 @@ pub fn render_markdown(doc: &NotesDoc) -> String {
     out.push_str(&format!("# {title}\n\n"));
 
     if !doc.summary.is_empty() {
+        out.push_str("## Summary\n\n");
         out.push_str(doc.summary.trim());
         out.push_str("\n\n");
     }
@@ -63,11 +64,19 @@ pub fn render_markdown(doc: &NotesDoc) -> String {
     if let Some(transcript) = &doc.transcript {
         out.push_str("## Transcript\n\n");
         for segment in &transcript.segments {
-            out.push_str(&format!(
-                "- [{}] {}\n",
-                format_timestamp(segment.start_ms),
-                segment.text.trim()
-            ));
+            let text = segment.text.trim();
+            if text.is_empty() {
+                continue;
+            }
+            let stamp = format_timestamp(segment.start_ms);
+            match segment.speaker.as_deref().filter(|s| !s.is_empty()) {
+                Some(speaker) => {
+                    out.push_str(&format!("- [{stamp}] {speaker}: {text}\n"));
+                }
+                None => {
+                    out.push_str(&format!("- [{stamp}] {text}\n"));
+                }
+            }
         }
     }
 
@@ -87,6 +96,7 @@ pub fn render_text(doc: &NotesDoc) -> String {
     out.push_str("\n\n");
 
     if !doc.summary.is_empty() {
+        out.push_str("Summary\n\n");
         out.push_str(doc.summary.trim());
         out.push_str("\n\n");
     }
@@ -102,11 +112,19 @@ pub fn render_text(doc: &NotesDoc) -> String {
     if let Some(transcript) = &doc.transcript {
         out.push_str("Transcript\n\n");
         for segment in &transcript.segments {
-            out.push_str(&format!(
-                "[{}] {}\n",
-                format_timestamp(segment.start_ms),
-                segment.text.trim()
-            ));
+            let text = segment.text.trim();
+            if text.is_empty() {
+                continue;
+            }
+            let stamp = format_timestamp(segment.start_ms);
+            match segment.speaker.as_deref().filter(|s| !s.is_empty()) {
+                Some(speaker) => {
+                    out.push_str(&format!("[{stamp}] {speaker}: {text}\n"));
+                }
+                None => {
+                    out.push_str(&format!("[{stamp}] {text}\n"));
+                }
+            }
         }
     }
 
@@ -114,8 +132,15 @@ pub fn render_text(doc: &NotesDoc) -> String {
 }
 
 fn format_timestamp(ms: u64) -> String {
-    let total_seconds = ms / 1000;
-    format!("{:02}:{:02}", total_seconds / 60, total_seconds % 60)
+    let total_seconds = ms / 1_000;
+    let seconds = total_seconds % 60;
+    let minutes = (total_seconds / 60) % 60;
+    let hours = total_seconds / 3_600;
+    if hours > 0 {
+        format!("{hours:02}:{minutes:02}:{seconds:02}")
+    } else {
+        format!("{minutes:02}:{seconds:02}")
+    }
 }
 
 /// Exporter that records calls instead of touching the filesystem.
@@ -186,9 +211,13 @@ mod tests {
     fn markdown_contains_all_sections() {
         let rendered = render_markdown(&sample_doc());
         assert!(rendered.starts_with("# Team sync"));
+        assert!(rendered.contains("## Summary"));
         assert!(rendered.contains("## Action items"));
         assert!(rendered.contains("## Transcript"));
-        assert!(rendered.contains("[01:05] Let's ship it."));
+        assert!(
+            rendered.contains("[01:05] Ana: Let's ship it."),
+            "{rendered}"
+        );
     }
 
     #[test]
