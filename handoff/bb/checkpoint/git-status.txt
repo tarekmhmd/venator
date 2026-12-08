@@ -1,0 +1,3 @@
+﻿?? crates/venator-notes/
+?? handoff/
+?? scripts/fetch-candidates.ps1
