@@ -32,3 +32,6 @@ Thumbs.db
 *.gguf
 *.onnx
 *.safetensors
+
+# Downloaded book corpora (binaries live outside the repo history)
+handoff/grammar-books/staging/free_and_open/
