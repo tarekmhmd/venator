@@ -21,7 +21,7 @@
       }
     ],
     "security": {
-      "csp": null
+      "csp": "default-src 'self'; img-src 'self' asset: data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src ipc: http://ipc.localhost"
     }
   },
   "bundle": {
@@ -35,7 +35,7 @@
       "icons/icon.ico"
     ],
     "category": "Productivity",
-    "shortDescription": "Local-first meeting notes",
-    "longDescription": "Venator turns local audio and video into searchable notes with on-device ASR and language models."
+    "shortDescription": "Local-first media notes",
+    "longDescription": "Venator turns local audio and video into structured, searchable notes. Deterministic note generation works locally without a model."
   }
 }
