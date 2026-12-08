@@ -19,12 +19,14 @@ pub mod traits;
 pub use cancel::Cancel;
 pub use config::{AsrConfig, LlmConfig, MediaConfig, VadConfig};
 pub use domain::{
-    unix_millis, ExportFormat, MediaInfo, ModelId, ModelState, Note, NoteHit, NoteId, NoteSection,
-    NotesDoc, SpeechSegment, Transcript, TranscriptSegment,
+    unix_millis, ContentOrigin, Conversation, ConversationId, ConversationKind, Course, CourseId,
+    ExportFormat, Lesson, LessonId, LessonStatus, MediaInfo, Message, MessageId, MessageRole,
+    ModelId, ModelState, Note, NoteHit, NoteId, NoteSection, NotesDoc, Provenance, SourceKind,
+    SourceRef, SpeechSegment, Transcript, TranscriptSegment,
 };
 pub use error::{Error, Result};
 pub use progress::{noop_progress, ProgressEvent, ProgressSink, Stage};
-pub use traits::{Asr, Export, Llm, Media, ModelManager, Store, Vad};
+pub use traits::{Asr, ChatStore, CourseStore, Export, Llm, Media, ModelManager, Store, Vad};
 
 /// Re-exported so downstream crates log through the same `tracing` version
 /// without declaring it themselves.
