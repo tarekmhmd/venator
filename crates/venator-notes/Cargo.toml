@@ -1,0 +1,14 @@
+[package]
+name = "venator-notes"
+description = "Deterministic note generation for Project Venator (no model required)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+venator-core.workspace = true
+
+[lints]
+workspace = true
