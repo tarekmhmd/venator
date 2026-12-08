@@ -1,5 +1,10 @@
 # Build notes
 
+> **Superseded 2026-12-07.** The toolchain and Windows SDK are now installed and
+> on PATH; `cargo test --workspace` passes 131/131 and the release app builds.
+> The paragraph below records the earlier scaffold state; the layout notes are
+> still useful.
+
 Status: **written, never compiled.** `cargo`/`rustc` exist under
 `%USERPROFILE%\.cargo\bin` but are not on PATH, and this machine lacks the
 Windows SDK import libraries (`kernel32.lib`), so every link step fails; no code
