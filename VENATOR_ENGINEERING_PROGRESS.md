@@ -198,3 +198,42 @@ Verified artifacts, exact bytes (HF tree API), hashes matched locally:
 
 Neither candidate has been downloaded. Both hashes above are the ones a download would
 have to match.
+
+---
+
+## 8. Deterministic note engine implemented (2026-12-07)
+
+The owner's "deterministic first" choice is now in code, compiled and tested.
+
+**What was added**
+
+| File | Change |
+|---|---|
+| `crates/venator-notes/` | new crate: text, chunk, extractive, keyphrase, action_items, render (no model, no network) |
+| `Cargo.toml` | crate added to `members`, `default-members` and `[workspace.dependencies]` |
+| `crates/venator-core/src/config.rs` | `LlmConfig::enabled`, `#[serde(default)]`, default `false` |
+| `crates/venator-core/src/domain.rs` | `Transcript::prompt_view()` keeps timestamps + speakers; `text()` unchanged |
+| `src-tauri/src/pipeline.rs` | deterministic branch when `llm` is off; prompt now uses `prompt_view()` |
+| `src-tauri/src/commands.rs` | `StartJobRequest.llm: Option<bool>`, absent means config default (off) |
+
+**Evidence**
+
+| Command | Result |
+|---|---|
+| `cargo test -p venator-notes` | 36 passed, 0 failed |
+| `cargo test --workspace` | **131 passed, 0 failed** |
+| `cargo clippy --workspace --all-targets -- -D warnings` | clean, exit 0 |
+| `cargo fmt --all -- --check` | clean, exit 0 |
+| `cargo build --release -p venator-app` | `target/release/venator.exe`, 12,107,264 bytes |
+
+**Three test expectations were corrected, not the code:** two chunk tests asserted
+three 10-char sentences fit a 25-char budget (they do not; budget set to 30), and a
+RAKE test used six non-stopwords as one phrase while expecting two results (input now
+contains a stopword separator). One real bug was fixed: Thai combining marks were
+split mid-word by `words()`; the tokeniser now keeps Unicode marks inside a word.
+
+Two new pipeline tests prove the default path never calls the LLM and emits no
+`Partial` tokens. The previous LLM path still works when `llm: true`.
+
+Nothing was committed or pushed; the working tree change set is listed in
+`handoff/bb/VENATOR_BB_MIGRATION_REPORT.md`.
