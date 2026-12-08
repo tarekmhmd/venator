@@ -10,7 +10,8 @@ use std::path::Path;
 use crate::cancel::Cancel;
 use crate::config::{AsrConfig, LlmConfig, VadConfig};
 use crate::domain::{
-    ExportFormat, MediaInfo, ModelId, ModelState, Note, NoteHit, NoteId, NotesDoc, SpeechSegment,
+    Conversation, ConversationId, Course, CourseId, ExportFormat, Lesson, LessonId, MediaInfo,
+    Message, MessageId, ModelId, ModelState, Note, NoteHit, NoteId, NotesDoc, SpeechSegment,
     Transcript,
 };
 use crate::error::Result;
@@ -105,4 +106,54 @@ pub trait ModelManager: Send + Sync {
 pub trait Export: Send + Sync {
     /// Write `doc` to `destination` in `format`.
     fn export(&self, doc: &NotesDoc, format: ExportFormat, destination: &Path) -> Result<()>;
+}
+
+/// Persistence for courses and lessons (Phase 2 learning platform).
+pub trait CourseStore: Send + Sync {
+    fn save_course(&self, course: &Course) -> Result<CourseId>;
+    fn get_course(&self, id: CourseId) -> Result<Option<Course>>;
+    fn list_courses(&self, limit: u32) -> Result<Vec<Course>>;
+    fn save_lesson(&self, lesson: &Lesson) -> Result<LessonId>;
+    fn get_lesson(&self, id: LessonId) -> Result<Option<Lesson>>;
+    fn list_lessons(&self, course_id: Option<CourseId>, limit: u32) -> Result<Vec<Lesson>>;
+    fn save_section(&self, section: &crate::domain::Section) -> Result<i64>;
+    fn list_sections(&self, course_id: CourseId) -> Result<Vec<crate::domain::Section>>;
+    fn delete_section(&self, id: i64) -> Result<bool>;
+    fn save_topic(&self, topic: &crate::domain::Topic) -> Result<i64>;
+    fn list_topics(&self, lesson_id: LessonId) -> Result<Vec<crate::domain::Topic>>;
+    fn delete_topic(&self, id: i64) -> Result<bool>;
+    fn save_lesson_artifact(&self, artifact: &crate::domain::LessonArtifact) -> Result<i64>;
+    fn get_latest_lesson_artifact(
+        &self,
+        lesson_id: LessonId,
+        kind: &str,
+    ) -> Result<Option<crate::domain::LessonArtifact>>;
+    fn save_study_item(&self, item: &crate::domain::StudyItem) -> Result<i64>;
+    fn list_study_items(
+        &self,
+        lesson_id: Option<LessonId>,
+        course_id: Option<CourseId>,
+        kind: Option<&str>,
+        limit: u32,
+    ) -> Result<Vec<crate::domain::StudyItem>>;
+    fn save_lesson_progress(&self, progress: &crate::domain::LessonProgress) -> Result<()>;
+    fn get_lesson_progress(
+        &self,
+        lesson_id: LessonId,
+    ) -> Result<Option<crate::domain::LessonProgress>>;
+}
+
+/// Persistence for conversations/messages.
+pub trait ChatStore: Send + Sync {
+    fn save_conversation(&self, conversation: &Conversation) -> Result<ConversationId>;
+    fn get_conversation(&self, id: ConversationId) -> Result<Option<Conversation>>;
+    fn list_conversations(
+        &self,
+        course_id: Option<CourseId>,
+        include_archived: bool,
+        limit: u32,
+    ) -> Result<Vec<Conversation>>;
+    fn delete_conversation(&self, id: ConversationId) -> Result<bool>;
+    fn save_message(&self, message: &Message) -> Result<MessageId>;
+    fn list_messages(&self, conversation_id: ConversationId, limit: u32) -> Result<Vec<Message>>;
 }
