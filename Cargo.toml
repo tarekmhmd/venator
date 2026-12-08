@@ -7,6 +7,7 @@ members = [
     "crates/venator-llm",
     "crates/venator-store",
     "crates/venator-models",
+    "crates/venator-notes",
     "src-tauri",
 ]
 # `cargo test` at the workspace root exercises the portable crates only.
@@ -18,6 +19,7 @@ default-members = [
     "crates/venator-llm",
     "crates/venator-store",
     "crates/venator-models",
+    "crates/venator-notes",
 ]
 
 [workspace.package]
@@ -34,6 +36,7 @@ venator-asr = { path = "crates/venator-asr" }
 venator-llm = { path = "crates/venator-llm" }
 venator-store = { path = "crates/venator-store" }
 venator-models = { path = "crates/venator-models" }
+venator-notes = { path = "crates/venator-notes" }
 
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
