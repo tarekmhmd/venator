@@ -53,6 +53,10 @@ pub struct LlmConfig {
     /// Optional override for the manifest-resolved model file.
     #[serde(default)]
     pub model_path: Option<PathBuf>,
+    /// When false (the default) the deterministic note engine runs and no
+    /// model is loaded.
+    #[serde(default)]
+    pub enabled: bool,
     pub max_tokens: u32,
     pub temperature: f32,
     pub context_tokens: u32,
@@ -62,6 +66,7 @@ impl Default for LlmConfig {
     fn default() -> Self {
         Self {
             model_path: None,
+            enabled: false,
             max_tokens: 1024,
             temperature: 0.2,
             context_tokens: 4096,
@@ -100,6 +105,7 @@ mod tests {
         assert_eq!(VadConfig::default().threshold, 0.01);
         assert_eq!(VadConfig::default().min_silence_ms, 300);
         assert_eq!(LlmConfig::default().max_tokens, 1024);
+        assert!(!LlmConfig::default().enabled);
         assert_eq!(
             MediaConfig::default().target_sample_rate,
             TARGET_SAMPLE_RATE
