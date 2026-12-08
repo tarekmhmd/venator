@@ -1,4 +1,4 @@
-//! Blocking job pipeline: media -> VAD -> ASR -> LLM -> store -> export.
+//! Blocking job pipeline: media -> VAD -> ASR -> notes -> store.
 //!
 //! It runs on a `spawn_blocking` thread and only talks to trait objects, so it
 //! is independent of Tauri and easy to unit test.
@@ -7,9 +7,10 @@ use std::path::Path;
 
 use venator_core::config::{AsrConfig, LlmConfig, VadConfig};
 use venator_core::domain::{Note, NoteId, NoteSection, NotesDoc, Transcript};
-use venator_core::error::Result;
+use venator_core::error::{Error, Result};
 use venator_core::progress::{ProgressEvent, Stage};
 use venator_core::{unix_millis, Cancel};
+use venator_media::export::render_markdown;
 
 use crate::commands::{JobEvent, StartJobRequest};
 use crate::state::AppState;
@@ -60,54 +61,65 @@ pub fn run(
     )?;
     cancel.check()?;
 
-    emit(JobEvent::Stage { stage: Stage::Llm });
-    let prompt = notes_prompt(&transcript);
-    let answer = state.llm.complete(
-        &prompt,
-        &LlmConfig::default(),
-        &progress,
-        cancel,
-        &mut |token| {
-            emit(JobEvent::Partial {
-                text: token.to_owned(),
-            })
-        },
-    )?;
-    cancel.check()?;
-
-    emit(JobEvent::Stage {
-        stage: Stage::Store,
-    });
     let title = request
         .title
         .clone()
         .unwrap_or_else(|| default_title(&request.source));
-    let doc = NotesDoc {
-        title: title.clone(),
-        summary: answer.clone(),
-        sections: vec![NoteSection {
-            heading: "Notes".to_owned(),
-            body: answer,
-        }],
-        transcript: Some(transcript),
+    let use_llm = request.llm.unwrap_or_else(|| LlmConfig::default().enabled);
+
+    let (doc, tags) = if use_llm {
+        if !state.llm_enabled {
+            return Err(Error::llm(
+                "LLM notes were requested, but no real LLM backend is configured. \
+                 Leave LLM disabled to use the deterministic notes engine.",
+            ));
+        }
+        emit(JobEvent::Stage { stage: Stage::Llm });
+        let prompt = notes_prompt(&transcript);
+        let answer = state.llm.complete(
+            &prompt,
+            &LlmConfig::default(),
+            &progress,
+            cancel,
+            &mut |token| {
+                emit(JobEvent::Partial {
+                    text: token.to_owned(),
+                })
+            },
+        )?;
+        cancel.check()?;
+        let doc = NotesDoc {
+            title: title.clone(),
+            summary: answer.clone(),
+            sections: vec![NoteSection {
+                heading: "Notes".to_owned(),
+                body: answer,
+            }],
+            transcript: Some(transcript),
+        };
+        (doc, vec!["llm".to_owned()])
+    } else {
+        // Deterministic path: no model, no GPU, no network.
+        let notes = venator_notes::build(&transcript, &title);
+        (notes.doc, notes.tags)
     };
 
+    emit(JobEvent::Stage {
+        stage: Stage::Store,
+    });
+
+    let body = render_markdown(&doc);
     let note = Note {
         id: None,
-        title: doc.title,
-        body: doc.summary,
-        tags: vec!["auto".to_owned()],
+        title: doc.title.clone(),
+        body,
+        tags,
         created_at_ms: unix_millis(),
         updated_at_ms: unix_millis(),
     };
     let note_id = state.store.save(&note)?;
 
-    emit(JobEvent::Stage {
-        stage: Stage::Export,
-    });
     cancel.check()?;
-    // The export destination is chosen by the user in a later iteration; the
-    // stage is still reported so progress stays continuous.
     Ok(note_id)
 }
 
@@ -117,7 +129,7 @@ pub fn notes_prompt(transcript: &Transcript) -> String {
     format!(
         "You are a meeting-notes assistant. Summarise the transcript into concise notes \
          with a summary and action items. Reply in Markdown.\n\n---\n{}\n---\n",
-        transcript.text()
+        transcript.prompt_view()
     )
 }
 
@@ -140,11 +152,12 @@ mod tests {
             source: PathBuf::from("sample-meeting.wav"),
             language: Some("en".to_owned()),
             title: Some("Sample".to_owned()),
+            llm: Some(false),
         }
     }
 
     #[test]
-    fn runs_all_stages_with_mock_engines() {
+    fn deterministic_path_runs_without_the_llm() {
         let state = AppState::bootstrap().expect("state");
         let events = Mutex::new(Vec::new());
         let sink = |event: JobEvent| {
@@ -153,38 +166,71 @@ mod tests {
             }
         };
 
-        let note_id = run(&state, &request(), &Cancel::new(), &sink).expect("pipeline");
-        assert!(note_id.0 > 0);
+        let mut req = request();
+        req.llm = None; // default: deterministic engine
 
+        let note_id = run(&state, &req, &Cancel::new(), &sink).expect("pipeline");
         let stored = state.store.get(note_id).expect("get").expect("note exists");
+
         assert_eq!(stored.title, "Sample");
-        assert_eq!(stored.tags, vec!["auto".to_owned()]);
+        assert!(!stored.body.is_empty());
+        assert!(stored.body.contains("mock transcript"), "{}", stored.body);
+        assert!(stored.body.contains("## Transcript"), "{}", stored.body);
 
         let guard = events.lock().expect("events lock");
-        let mut stages: Vec<Stage> = Vec::new();
-        for stage in guard.iter().filter_map(|event| match event {
-            JobEvent::Stage { stage } => Some(*stage),
-            _ => None,
-        }) {
-            // Engines also announce their own stage; collapse duplicates.
-            if stages.last() != Some(&stage) {
-                stages.push(stage);
+        assert!(!guard
+            .iter()
+            .any(|event| matches!(event, JobEvent::Partial { .. })));
+        assert!(!guard
+            .iter()
+            .any(|event| matches!(event, JobEvent::Stage { stage: Stage::Llm })));
+    }
+
+    #[test]
+    fn explicit_false_also_skips_the_llm() {
+        let state = AppState::bootstrap().expect("state");
+        let mut req = request();
+        req.llm = Some(false);
+        let note_id = run(&state, &req, &Cancel::new(), &|_| {}).expect("pipeline");
+        let stored = state.store.get(note_id).expect("get").expect("note exists");
+        assert!(!stored.body.is_empty());
+        assert!(stored.body.contains("## Transcript"), "{}", stored.body);
+    }
+
+    #[test]
+    fn llm_requested_without_backend_returns_clear_error() {
+        let state = AppState::bootstrap().expect("state");
+        let mut req = request();
+        req.llm = Some(true);
+        let err = run(&state, &req, &Cancel::new(), &|_| {}).expect_err("must fail");
+        let msg = err.to_string();
+        assert!(msg.contains("no real LLM backend"), "{msg}");
+    }
+
+    #[test]
+    fn llm_path_works_when_backend_is_enabled() {
+        let state = AppState::bootstrap_with_llm_enabled().expect("state");
+        let events = Mutex::new(Vec::new());
+        let sink = |event: JobEvent| {
+            if let Ok(mut guard) = events.lock() {
+                guard.push(event);
             }
-        }
-        assert_eq!(
-            stages,
-            vec![
-                Stage::Media,
-                Stage::Vad,
-                Stage::Asr,
-                Stage::Llm,
-                Stage::Store,
-                Stage::Export
-            ]
-        );
+        };
+
+        let mut req = request();
+        req.llm = Some(true);
+        let note_id = run(&state, &req, &Cancel::new(), &sink).expect("pipeline");
+        let stored = state.store.get(note_id).expect("get").expect("note exists");
+        assert_eq!(stored.title, "Sample");
+        assert!(stored.body.contains("## Transcript"), "{}", stored.body);
+
+        let guard = events.lock().expect("events lock");
         assert!(guard
             .iter()
             .any(|event| matches!(event, JobEvent::Partial { .. })));
+        assert!(guard
+            .iter()
+            .any(|event| matches!(event, JobEvent::Stage { stage: Stage::Llm })));
     }
 
     #[test]
@@ -192,6 +238,7 @@ mod tests {
         let state = AppState::bootstrap().expect("state");
         let mut req = request();
         req.title = None;
+        req.llm = None;
         let note_id = run(&state, &req, &Cancel::new(), &|_| {}).expect("pipeline");
         let stored = state.store.get(note_id).expect("get").expect("note exists");
         assert_eq!(stored.title, "sample-meeting");
@@ -219,7 +266,7 @@ mod tests {
             duration_ms: 1_000,
         };
         let prompt = notes_prompt(&transcript);
-        assert!(prompt.contains("hello world"));
+        assert!(prompt.contains("[00:00] hello world"));
         assert!(prompt.contains("meeting-notes assistant"));
     }
 }
