@@ -1,4 +1,4 @@
-[package]
+﻿[package]
 name = "venator-media"
 description = "Media probing, decoding, VAD and export adapters for Project Venator"
 version.workspace = true
