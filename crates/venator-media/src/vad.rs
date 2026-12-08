@@ -258,9 +258,17 @@ mod tests {
     #[test]
     fn earshot_finds_nothing_in_silence() {
         let segments = EarshotVad
-            .speech_segments(&vec![0.0; 16_000], RATE, &VadConfig::default(), &Cancel::new())
+            .speech_segments(
+                &vec![0.0; 16_000],
+                RATE,
+                &VadConfig::default(),
+                &Cancel::new(),
+            )
             .expect("vad");
-        assert!(segments.is_empty(), "silence must not be voiced: {segments:?}");
+        assert!(
+            segments.is_empty(),
+            "silence must not be voiced: {segments:?}"
+        );
     }
 
     #[test]
