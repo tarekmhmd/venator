@@ -1,0 +1,5 @@
+﻿68bbdcb Audit whether the note stage needs an LLM, and which small model fits 4 GB
+7fb2366 Replace the VAD mock with the real earshot adapter
+3484378 ∩╗┐Build the app binary and remove the PDB name collision
+8c4427e Make the workspace build clean: 88/88 tests pass, clippy clean
+955113a Initial commit: research, plans, and Tauri 2 + Rust workspace scaffold
