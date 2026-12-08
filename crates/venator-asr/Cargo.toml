@@ -9,6 +9,7 @@ authors.workspace = true
 
 [dependencies]
 venator-core.workspace = true
+whisper-rs = "0.16.0"
 
 [lints]
 workspace = true
